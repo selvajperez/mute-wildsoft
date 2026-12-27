@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_CLOUDINARY_CLOUD_NAME: string;
   readonly PUBLIC_CLOUDINARY_UPLOAD_PRESET: string;
   readonly ADMIN_TOKEN: string;
+  readonly SESSION_SECRET: string;
 }
 
 interface ImportMeta {

@@ -56,7 +56,25 @@ try {
           {STORE_NAME} - Administración
         </h1>
       )}
+      <button type="button" id="btn-cerrar-sesion" class="btn-cerrar-sesion">Cerrar sesión</button>
     </header>
+
+    <script>
+      document.getElementById("btn-cerrar-sesion")?.addEventListener("click", async () => {
+        try {
+          // Content-Type JSON a propósito (ver src/middleware.ts): un POST
+          // sin content-type cae en el chequeo de origen por defecto de
+          // Astro, que acá da falso positivo.
+          await fetch("/api/admin/logout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+          });
+        } finally {
+          location.href = "/admin/login";
+        }
+      });
+    </script>
 
     <main>
       <section class="seccion">
@@ -241,6 +259,19 @@ try {
         padding: 1rem;
         background: #000;
         border-bottom: 2px solid var(--brandColor);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+      }
+      .btn-cerrar-sesion {
+        flex-shrink: 0;
+        border: 1px solid #fff;
+        background: transparent;
+        color: #fff;
+        font-size: 0.8rem;
+        padding: 0.4rem 0.7rem;
+        border-radius: 4px;
       }
       header h1 {
         margin: 0;
