@@ -9,6 +9,7 @@ interface ImportMetaEnv {
   readonly GOOGLE_SHEET_ID: string;
   readonly PUBLIC_CLOUDINARY_CLOUD_NAME: string;
   readonly PUBLIC_CLOUDINARY_UPLOAD_PRESET: string;
+  readonly ADMIN_TOKEN: string;
 }
 
 interface ImportMeta {
