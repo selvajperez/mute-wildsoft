@@ -9,11 +9,18 @@ const ORIGEN = "http://localhost";
 
 function contexto(
   pathname: string,
-  opciones: { cookie?: string; method?: string; origin?: string | null } = {}
+  opciones: {
+    cookie?: string;
+    method?: string;
+    origin?: string | null;
+    host?: string;
+    forwardedProto?: string;
+  } = {}
 ) {
-  const { cookie, method = "GET", origin = ORIGEN } = opciones;
-  const headers: Record<string, string> = { host: "localhost" };
+  const { cookie, method = "GET", origin = ORIGEN, host = "localhost", forwardedProto } = opciones;
+  const headers: Record<string, string> = { host };
   if (origin !== null) headers["origin"] = origin;
+  if (forwardedProto !== undefined) headers["x-forwarded-proto"] = forwardedProto;
 
   return {
     url: new URL(`${ORIGEN}${pathname}`),
@@ -237,6 +244,45 @@ test("GET /api/products no requiere chequeo de Origin (método seguro)", async (
     const { next, fueLlamado } = nextFalso();
     await onRequest(contexto("/api/products", { cookie: sesionValida(), origin: null }), next);
     assert.equal(fueLlamado(), true);
+  });
+});
+
+// --- CSRF: el protocolo también tiene que coincidir, no solo el host ---
+
+test("POST en producción (x-forwarded-proto: https) con Origin https correcto sigue a la ruta", async () => {
+  await conEnv({ ADMIN_TOKEN, SESSION_SECRET }, async () => {
+    const { next, fueLlamado } = nextFalso();
+    await onRequest(
+      contexto("/api/products", {
+        method: "POST",
+        cookie: sesionValida(),
+        origin: "https://localhost",
+        forwardedProto: "https",
+      }),
+      next
+    );
+    assert.equal(fueLlamado(), true);
+  });
+});
+
+test("POST en producción (x-forwarded-proto: https) con Origin http (sin cifrar) responde 403", async () => {
+  // Mismo host, pero el Origin dice http mientras el request real llegó
+  // por https: no debe alcanzar con que coincida el host.
+  await conEnv({ ADMIN_TOKEN, SESSION_SECRET }, async () => {
+    const { next, fueLlamado } = nextFalso();
+    const res = comoResponse(
+      await onRequest(
+        contexto("/api/products", {
+          method: "POST",
+          cookie: sesionValida(),
+          origin: "http://localhost",
+          forwardedProto: "https",
+        }),
+        next
+      )
+    );
+    assert.equal(res.status, 403);
+    assert.equal(fueLlamado(), false);
   });
 });
 
